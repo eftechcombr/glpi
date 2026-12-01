@@ -4,6 +4,50 @@ entries:
   - annotations:
       artifacthub.io/category: integration-delivery
       artifacthub.io/changes: |
+        - kind: added
+          description: "Add configurable PHP session settings for PHP-FPM"
+      artifacthub.io/language: en, pt-br
+      artifacthub.io/license: GPL-3.0
+      artifacthub.io/links: |
+        - name: support
+          url: https://github.com/eftechcombr/glpi/issues
+    apiVersion: v2
+    appVersion: 12.0.2
+    created: "2026-12-01T17:23:30.367511314Z"
+    dependencies:
+    - condition: valkey.enabled
+      name: valkey
+      repository: https://repo.helmforge.dev
+      version: 2.0.2
+    - condition: mariadb.enabled
+      name: mariadb
+      repository: https://repo.helmforge.dev
+      version: 2.0.3
+    description: GLPI Helm Chart - IT Asset Management and Service Desk
+    digest: 27be43d61867a6647f1382e3776a61e4b116ef4fb3619500c5b0be050d2e68cb
+    home: https://github.com/eftechcombr/glpi
+    icon: https://www.glpi-project.org/wp-content/uploads/2025/03/glpi-teclib-color-logo.svg
+    keywords:
+    - glpi
+    - itil
+    - asset-management
+    - service-desk
+    - itsm
+    maintainers:
+    - email: contato@eftech.com.br
+      name: eftechcombr
+      url: https://github.com/eftechcombr
+    name: glpi
+    sources:
+    - https://github.com/eftechcombr/glpi
+    - https://github.com/glpi-project/glpi
+    type: application
+    urls:
+    - https://github.com/eftechcombr/glpi/releases/download/glpi-2.13.0/glpi-2.13.0.tgz
+    version: 2.13.0
+  - annotations:
+      artifacthub.io/category: integration-delivery
+      artifacthub.io/changes: |
         - kind: changed
           description: "Upgrade GLPI to 12.0.2"
       artifacthub.io/language: en, pt-br
@@ -707,4 +751,4 @@ entries:
     urls:
     - https://github.com/eftechcombr/glpi/releases/download/glpi-1.11.0/glpi-1.11.0.tgz
     version: 1.11.0
-generated: "2026-11-13T21:47:12.113740281Z"
+generated: "2026-12-01T17:23:30.36758338Z"
