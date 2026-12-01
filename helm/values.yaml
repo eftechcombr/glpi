@@ -58,6 +58,26 @@ glpi:
     # -- Custom PHP configuration files. Map filenames to their complete contents.
     # .ini files are mounted into PHP conf.d; .conf files are mounted into php-fpm.d.
     configFiles: {}
+    # Example entries (uncomment and customize; the default above stays empty):
+    # configFiles:
+    #   99-glpi.ini: |-
+    #     memory_limit = 256M;
+    #     file_uploads = on ;
+    #     max_execution_time = 600 ;
+    #     register_globals = off ;
+    #     magic_quotes_sybase = off ;
+    #     session.auto_start = off ;
+    #     session.use_trans_sid = 0 ;
+    #     session.cookie_httponly = 1;
+    #   99-timezone.ini: |-
+    #     [Date]
+    #     date.timezone = Etc/UTC ;
+    #   99-apcu.ini: |-
+    #     apc.enable_cli = 1 ;
+    #   zz-pm.conf: |-
+    #     ; Adapted from docker/php/conf.d/99-pm.ini; FPM settings belong in php-fpm.d.
+    #     [www]
+    #     pm.max_children = 50 ;
 
     # Set container resources according to one common preset (allowed values: none, nano,
     # micro, small, medium, large, xlarge, 2xlarge). Only applied when `resources` below is
