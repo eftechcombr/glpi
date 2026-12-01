@@ -36,6 +36,25 @@ glpi:
     # Ignored (Kubernetes/HPA owns the field instead) when autoscaling.enabled is true.
     replicaCount: 1
 
+    # -- PHP session configuration. When enabled, these settings are mounted as a
+    # PHP INI file into PHP-FPM. Redis sessions use the in-chart Valkey service by
+    # default when saveHandler is redis and savePath is empty.
+    session:
+      enabled: false
+      # PHP session save handler: files or redis.
+      saveHandler: files
+      # Optional PHP Redis session save path. When empty with saveHandler=redis,
+      # the chart derives the in-chart Valkey service endpoint. Set explicitly for
+      # an external Redis/Valkey service. Do not put credentials here; this is a ConfigMap.
+      savePath: ""
+      gcMaxLifetime: 1440
+      cookieLifetime: 0
+      cookieName: PHPSESSID
+      cookieSecure: false
+      cookieHttpOnly: true
+      # Allowed values: Lax, Strict, None.
+      cookieSameSite: Lax
+
     # Set container resources according to one common preset (allowed values: none, nano,
     # micro, small, medium, large, xlarge, 2xlarge). Only applied when `resources` below is
     # left empty ({}). In production, setting `resources` explicitly is recommended over

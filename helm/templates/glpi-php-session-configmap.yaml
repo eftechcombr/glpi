@@ -1,0 +1,38 @@
+{{- $session := .Values.glpi.phpfpm.session -}}
+{{- if $session.enabled -}}
+{{- $saveHandler := $session.saveHandler | default "files" -}}
+{{- if not (has $saveHandler (list "files" "redis")) -}}
+{{- fail "glpi.phpfpm.session.saveHandler must be either files or redis" -}}
+{{- end -}}
+{{- if not (has $session.cookieSameSite (list "Lax" "Strict" "None")) -}}
+{{- fail "glpi.phpfpm.session.cookieSameSite must be Lax, Strict, or None" -}}
+{{- end -}}
+{{- $savePath := $session.savePath -}}
+{{- if and (eq $saveHandler "redis") (not $savePath) -}}
+  {{- if .Values.valkey.enabled -}}
+    {{- $valkeyPort := .Values.valkey.service.port | default 6379 | toString -}}
+    {{- $savePath = printf "tcp://%s-valkey-client:%s" .Release.Name $valkeyPort -}}
+  {{- else -}}
+    {{- fail "glpi.phpfpm.session.savePath is required for Redis sessions when valkey.enabled is false" -}}
+  {{- end -}}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "glpi.phpfpm.session.configMapName" . }}
+  namespace: {{ include "glpi.namespace" . }}
+  labels:
+    {{- include "glpi.labels" . | nindent 4 }}
+data:
+  zz-session.ini: |-
+    session.save_handler = {{ $saveHandler }}
+{{ if $savePath }}
+    session.save_path = {{ $savePath | quote }}
+{{ end }}
+    session.gc_maxlifetime = {{ $session.gcMaxLifetime }}
+    session.cookie_lifetime = {{ $session.cookieLifetime }}
+    session.cookie_name = {{ $session.cookieName | quote }}
+    session.cookie_secure = {{ ternary "On" "Off" $session.cookieSecure }}
+    session.cookie_httponly = {{ ternary "On" "Off" $session.cookieHttpOnly }}
+    session.cookie_samesite = {{ $session.cookieSameSite | quote }}
+{{- end }}

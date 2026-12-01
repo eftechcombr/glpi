@@ -74,6 +74,13 @@ Return the proper GLPI PHP-FPM image name
 {{- end }}
 
 {{/*
+Return the name of the optional PHP-FPM session configuration ConfigMap.
+*/}}
+{{- define "glpi.phpfpm.session.configMapName" -}}
+{{- printf "%s-php-session" (include "glpi.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+
+{{/*
 Return the proper GLPI Nginx image name
 */}}
 {{- define "glpi.nginx.image" -}}
@@ -356,6 +363,5 @@ Render volumes for database SSL certificates.
 {{- end }}
 {{- end }}
 {{- end }}
-
 
 
