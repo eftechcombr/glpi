@@ -55,6 +55,10 @@ glpi:
       # Allowed values: Lax, Strict, None.
       cookieSameSite: Lax
 
+    # -- Custom PHP configuration files. Map filenames to their complete contents.
+    # .ini files are mounted into PHP conf.d; .conf files are mounted into php-fpm.d.
+    configFiles: {}
+
     # Set container resources according to one common preset (allowed values: none, nano,
     # micro, small, medium, large, xlarge, 2xlarge). Only applied when `resources` below is
     # left empty ({}). In production, setting `resources` explicitly is recommended over

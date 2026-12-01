@@ -57,6 +57,46 @@ The following table lists the configurable parameters of the GLPI chart and thei
 | `glpi.phpfpm.session.cookieSecure` | Require HTTPS for the session cookie | `false` |
 | `glpi.phpfpm.session.cookieHttpOnly` | Prevent JavaScript access to the session cookie | `true` |
 | `glpi.phpfpm.session.cookieSameSite` | Cookie SameSite policy (`Lax`, `Strict`, or `None`) | `Lax` |
+| `glpi.phpfpm.configFiles` | Map of custom PHP `.ini`/PHP-FPM `.conf` filenames to file contents | `{}` |
+
+Set each key to a filename and its complete configuration contents. Files ending in
+`.ini` are mounted into PHP's `conf.d`; files ending in `.conf` are mounted
+into PHP-FPM's `php-fpm.d`. Empty `configFiles: {}` creates no ConfigMap or mounts.
+PHP-FPM validates pool directives at startup. Size `pm.max_children` according
+to available container memory and workload.
+
+Example based on the configuration files in `docker/php/conf.d/`:
+
+```yaml
+glpi:
+  phpfpm:
+    configFiles:
+      99-glpi.ini: |-
+        memory_limit = 256M
+        file_uploads = on
+        max_execution_time = 600
+        register_globals = off
+        magic_quotes_sybase = off
+        session.auto_start = off
+        session.use_trans_sid = 0
+        session.cookie_httponly = 1
+      99-timezone.ini: |-
+        [Date]
+        date.timezone = Etc/UTC
+      99-apcu.ini: |-
+        apc.enable_cli = 1
+      zz-pm.conf: |-
+        [www]
+        pm.max_children = 50
+```
+
+This includes the contents of the PHP INI files and adapts `99-pm.ini` to
+`zz-pm.conf` with a `[www]` pool section. PHP-FPM pool directives belong in
+`php-fpm.d`; the existing `99-pm.ini` in PHP's `conf.d` does not configure the
+FPM pool. Size `pm.max_children` for the container's memory and workload—the
+value `50` mirrors the existing file and may be too high for your deployment.
+The legacy `register_globals` and `magic_quotes_sybase` settings are included
+for parity with the source file, but modern PHP versions no longer support them.
 
 For Redis/Valkey sessions, set `saveHandler: redis`. If `savePath` is empty and
 `valkey.enabled` is true, the chart derives the in-cluster Valkey endpoint and port.
