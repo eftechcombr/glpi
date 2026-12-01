@@ -36,9 +36,9 @@ glpi:
     # Ignored (Kubernetes/HPA owns the field instead) when autoscaling.enabled is true.
     replicaCount: 1
 
-    # -- PHP session configuration. When enabled, these settings are mounted as a
-    # PHP INI file into PHP-FPM. Redis sessions use the in-chart Valkey service by
-    # default when saveHandler is redis and savePath is empty.
+    # DEPRECATED: Retained for compatibility and planned for removal in a future
+    # chart release. Use glpi.phpfpm.configFiles with a custom .ini file instead.
+    # This legacy block derives the in-chart Valkey endpoint when savePath is empty.
     session:
       enabled: false
       # PHP session save handler: files or redis.

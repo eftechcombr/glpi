@@ -48,16 +48,20 @@ The following table lists the configurable parameters of the GLPI chart and thei
 | `glpi.phpfpm.resources.requests.memory` | PHP-FPM container memory request | `256Mi` |
 | `glpi.phpfpm.livenessProbe.enabled` | Enable PHP-FPM liveness probe | `true` |
 | `glpi.phpfpm.readinessProbe.enabled` | Enable PHP-FPM readiness probe | `true` |
-| `glpi.phpfpm.session.enabled` | Mount PHP session settings into PHP-FPM | `false` |
-| `glpi.phpfpm.session.saveHandler` | PHP session handler (`files` or `redis`) | `files` |
-| `glpi.phpfpm.session.savePath` | Session path; empty Redis path uses in-chart Valkey | `""` |
-| `glpi.phpfpm.session.gcMaxLifetime` | Session garbage-collection lifetime in seconds | `1440` |
-| `glpi.phpfpm.session.cookieLifetime` | Session cookie lifetime in seconds (`0` means browser session) | `0` |
-| `glpi.phpfpm.session.cookieName` | Session cookie name | `PHPSESSID` |
-| `glpi.phpfpm.session.cookieSecure` | Require HTTPS for the session cookie | `false` |
-| `glpi.phpfpm.session.cookieHttpOnly` | Prevent JavaScript access to the session cookie | `true` |
-| `glpi.phpfpm.session.cookieSameSite` | Cookie SameSite policy (`Lax`, `Strict`, or `None`) | `Lax` |
+| `glpi.phpfpm.session.enabled` | Deprecated: legacy session config; use `glpi.phpfpm.configFiles` | `false` |
+| `glpi.phpfpm.session.saveHandler` | Deprecated: session handler (`files` or `redis`) | `files` |
+| `glpi.phpfpm.session.savePath` | Deprecated: Redis session path | `""` |
+| `glpi.phpfpm.session.gcMaxLifetime` | Deprecated: session garbage-collection lifetime in seconds | `1440` |
+| `glpi.phpfpm.session.cookieLifetime` | Deprecated: cookie lifetime in seconds (`0` means browser session) | `0` |
+| `glpi.phpfpm.session.cookieName` | Deprecated: session cookie name | `PHPSESSID` |
+| `glpi.phpfpm.session.cookieSecure` | Deprecated: require HTTPS for the session cookie | `false` |
+| `glpi.phpfpm.session.cookieHttpOnly` | Deprecated: prevent JavaScript access to the session cookie | `true` |
+| `glpi.phpfpm.session.cookieSameSite` | Deprecated: cookie SameSite policy (`Lax`, `Strict`, or `None`) | `Lax` |
 | `glpi.phpfpm.configFiles` | Map of custom PHP `.ini`/PHP-FPM `.conf` filenames to file contents | `{}` |
+
+The structured `glpi.phpfpm.session` settings are deprecated. They remain
+available for existing releases but are planned for removal in a future chart
+release. Use `glpi.phpfpm.configFiles` for new session configuration.
 
 Set each key to a filename and its complete configuration contents. Files ending in
 `.ini` are mounted into PHP's `conf.d`; files ending in `.conf` are mounted
@@ -98,27 +102,26 @@ value `50` mirrors the existing file and may be too high for your deployment.
 The legacy `register_globals` and `magic_quotes_sybase` settings are included
 for parity with the source file, but modern PHP versions no longer support them.
 
-For Redis/Valkey sessions, set `saveHandler: redis`. If `savePath` is empty and
-`valkey.enabled` is true, the chart derives the in-cluster Valkey endpoint and port.
-When using external Redis/Valkey, set `savePath` explicitly. The session INI file is
-stored in a ConfigMap, so do not include credentials in `savePath`.
+When replacing the deprecated Redis/Valkey session settings, put the PHP session
+directives in a `.ini` file. Unlike the legacy `session.savePath`, `configFiles`
+does not derive the in-chart Valkey address; set the endpoint and port for your
+release explicitly. Do not put credentials in the ConfigMap.
 
-Example:
+Example for a Redis/Valkey session configuration:
 
 ```yaml
 glpi:
   phpfpm:
-    session:
-      enabled: true
-      saveHandler: redis
-      # Optional for the in-chart Valkey service; otherwise use an explicit endpoint.
-      savePath: ""
-      gcMaxLifetime: 2592000
-      cookieLifetime: 2592000
-      cookieName: GLPISESSID
-      cookieSecure: true
-      cookieHttpOnly: true
-      cookieSameSite: Lax
+    configFiles:
+      zz-session.ini: |-
+        session.save_handler = redis
+        session.save_path = "tcp://my-glpi-valkey-client:6379"
+        session.gc_maxlifetime = 2592000
+        session.cookie_lifetime = 2592000
+        session.cookie_name = GLPISESSID
+        session.cookie_secure = 1
+        session.cookie_httponly = 1
+        session.cookie_samesite = Lax
 ```
 
 ### Nginx Configuration
