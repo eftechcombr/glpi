@@ -17,9 +17,14 @@ spec:
       app.kubernetes.io/component: php-fpm
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
+      {{- if or .Values.podAnnotations .Values.glpi.phpfpm.session.enabled }}
       annotations:
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if .Values.glpi.phpfpm.session.enabled }}
+        checksum/php-session-config: {{ include (print $.Template.BasePath "/glpi-php-session-configmap.yaml") $ | sha256sum }}
+        {{- end }}
       {{- end }}
       labels:
         {{- include "glpi.selectorLabels" . | nindent 8 }}
@@ -92,6 +97,12 @@ spec:
             {{- if $sslMounts }}
             {{- $sslMounts | nindent 12 }}
             {{- end }}
+            {{- if .Values.glpi.phpfpm.session.enabled }}
+            - name: php-session-config
+              mountPath: /usr/local/etc/php/conf.d/zz-session.ini
+              subPath: zz-session.ini
+              readOnly: true
+            {{- end }}
             {{- with .Values.glpi.phpfpm.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -135,6 +146,11 @@ spec:
         {{- $sslVolumes := include "glpi.database.ssl.volumes" . }}
         {{- if $sslVolumes }}
         {{- $sslVolumes | nindent 8 }}
+        {{- end }}
+        {{- if .Values.glpi.phpfpm.session.enabled }}
+        - name: php-session-config
+          configMap:
+            name: {{ include "glpi.phpfpm.session.configMapName" . }}
         {{- end }}
         {{- with .Values.glpi.phpfpm.extraVolumes }}
         {{- toYaml . | nindent 8 }}

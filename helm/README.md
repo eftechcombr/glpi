@@ -48,6 +48,38 @@ The following table lists the configurable parameters of the GLPI chart and thei
 | `glpi.phpfpm.resources.requests.memory` | PHP-FPM container memory request | `256Mi` |
 | `glpi.phpfpm.livenessProbe.enabled` | Enable PHP-FPM liveness probe | `true` |
 | `glpi.phpfpm.readinessProbe.enabled` | Enable PHP-FPM readiness probe | `true` |
+| `glpi.phpfpm.session.enabled` | Mount PHP session settings into PHP-FPM | `false` |
+| `glpi.phpfpm.session.saveHandler` | PHP session handler (`files` or `redis`) | `files` |
+| `glpi.phpfpm.session.savePath` | Session path; empty Redis path uses in-chart Valkey | `""` |
+| `glpi.phpfpm.session.gcMaxLifetime` | Session garbage-collection lifetime in seconds | `1440` |
+| `glpi.phpfpm.session.cookieLifetime` | Session cookie lifetime in seconds (`0` means browser session) | `0` |
+| `glpi.phpfpm.session.cookieName` | Session cookie name | `PHPSESSID` |
+| `glpi.phpfpm.session.cookieSecure` | Require HTTPS for the session cookie | `false` |
+| `glpi.phpfpm.session.cookieHttpOnly` | Prevent JavaScript access to the session cookie | `true` |
+| `glpi.phpfpm.session.cookieSameSite` | Cookie SameSite policy (`Lax`, `Strict`, or `None`) | `Lax` |
+
+For Redis/Valkey sessions, set `saveHandler: redis`. If `savePath` is empty and
+`valkey.enabled` is true, the chart derives the in-cluster Valkey endpoint and port.
+When using external Redis/Valkey, set `savePath` explicitly. The session INI file is
+stored in a ConfigMap, so do not include credentials in `savePath`.
+
+Example:
+
+```yaml
+glpi:
+  phpfpm:
+    session:
+      enabled: true
+      saveHandler: redis
+      # Optional for the in-chart Valkey service; otherwise use an explicit endpoint.
+      savePath: ""
+      gcMaxLifetime: 2592000
+      cookieLifetime: 2592000
+      cookieName: GLPISESSID
+      cookieSecure: true
+      cookieHttpOnly: true
+      cookieSameSite: Lax
+```
 
 ### Nginx Configuration
 

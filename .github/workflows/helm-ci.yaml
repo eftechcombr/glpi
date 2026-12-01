@@ -1,0 +1,73 @@
+name: Helm Chart Validation
+
+on:
+  pull_request:
+    paths:
+      - 'helm/**'
+      - '.github/workflows/helm-ci.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+
+      - name: Add Helm repositories
+        run: |
+          helm repo add helmforge https://repo.helmforge.dev
+          helm repo update
+
+      - name: Build chart dependencies
+        run: helm dependency build helm/
+
+      - name: Lint Helm chart
+        run: helm lint helm/
+
+      - name: Render default chart
+        run: |
+          helm template glpi-default helm/ > /tmp/glpi-default.yaml
+          if grep -q 'zz-session.ini' /tmp/glpi-default.yaml; then
+            echo "PHP session configuration must be absent by default"
+            exit 1
+          fi
+
+      - name: Render Redis session configuration
+        run: |
+          helm template my-glpi helm/ \
+            --set glpi.phpfpm.session.enabled=true \
+            --set glpi.phpfpm.session.saveHandler=redis \
+            --set glpi.phpfpm.session.gcMaxLifetime=2592000 \
+            --set glpi.phpfpm.session.cookieLifetime=2592000 \
+            --set glpi.phpfpm.session.cookieName=GLPISESSID \
+            --set glpi.phpfpm.session.cookieSecure=true \
+            --set glpi.phpfpm.session.cookieHttpOnly=true \
+            > /tmp/glpi-session.yaml
+          grep -Fq 'session.save_path = "tcp://my-glpi-valkey-client:6379"' /tmp/glpi-session.yaml
+          grep -Fq 'session.gc_maxlifetime = 2592000' /tmp/glpi-session.yaml
+          grep -Fq 'session.cookie_lifetime = 2592000' /tmp/glpi-session.yaml
+          grep -Fq 'session.cookie_name = "GLPISESSID"' /tmp/glpi-session.yaml
+          grep -Fq 'session.cookie_secure = On' /tmp/glpi-session.yaml
+          grep -Fq 'session.cookie_httponly = On' /tmp/glpi-session.yaml
+          grep -Fq 'session.cookie_samesite = "Lax"' /tmp/glpi-session.yaml
+          grep -Fq 'mountPath: /usr/local/etc/php/conf.d/zz-session.ini' /tmp/glpi-session.yaml
+          grep -Fq 'readOnly: true' /tmp/glpi-session.yaml
+          grep -Fq 'checksum/php-session-config:' /tmp/glpi-session.yaml
+
+      - name: Validate external Redis path requirement
+        run: |
+          if helm template my-glpi helm/ \
+            --set glpi.phpfpm.session.enabled=true \
+            --set glpi.phpfpm.session.saveHandler=redis \
+            --set valkey.enabled=false \
+            > /tmp/glpi-session-invalid.yaml 2>&1; then
+            echo "Redis sessions without in-chart Valkey or an explicit savePath must fail"
+            exit 1
+          fi
+          grep -Fq 'glpi.phpfpm.session.savePath is required' /tmp/glpi-session-invalid.yaml
