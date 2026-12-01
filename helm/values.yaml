@@ -74,6 +74,16 @@ glpi:
     #     date.timezone = Etc/UTC ;
     #   99-apcu.ini: |-
     #     apc.enable_cli = 1 ;
+    #   # Set save_path to this release's Valkey service; do not include credentials.
+    #   zz-session.ini: |-
+    #     session.save_handler = redis
+    #     session.save_path = "tcp://my-glpi-valkey-client:6379"
+    #     session.gc_maxlifetime = 2592000
+    #     session.cookie_lifetime = 2592000
+    #     session.cookie_name = GLPISESSID
+    #     session.cookie_secure = 1
+    #     session.cookie_httponly = 1
+    #     session.cookie_samesite = Lax
     #   zz-pm.conf: |-
     #     ; Adapted from docker/php/conf.d/99-pm.ini; FPM settings belong in php-fpm.d.
     #     [www]
