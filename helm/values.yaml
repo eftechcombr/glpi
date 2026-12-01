@@ -36,9 +36,9 @@ glpi:
     # Ignored (Kubernetes/HPA owns the field instead) when autoscaling.enabled is true.
     replicaCount: 1
 
-    # -- PHP session configuration. When enabled, these settings are mounted as a
-    # PHP INI file into PHP-FPM. Redis sessions use the in-chart Valkey service by
-    # default when saveHandler is redis and savePath is empty.
+    # DEPRECATED: Retained for compatibility and planned for removal in a future
+    # chart release. Use glpi.phpfpm.configFiles with a custom .ini file instead.
+    # This legacy block derives the in-chart Valkey endpoint when savePath is empty.
     session:
       enabled: false
       # PHP session save handler: files or redis.
@@ -54,6 +54,40 @@ glpi:
       cookieHttpOnly: true
       # Allowed values: Lax, Strict, None.
       cookieSameSite: Lax
+
+    # -- Custom PHP configuration files. Map filenames to their complete contents.
+    # .ini files are mounted into PHP conf.d; .conf files are mounted into php-fpm.d.
+    configFiles: {}
+    # Example entries (uncomment and customize; the default above stays empty):
+    # configFiles:
+    #   99-glpi.ini: |-
+    #     memory_limit = 256M;
+    #     file_uploads = on ;
+    #     max_execution_time = 600 ;
+    #     register_globals = off ;
+    #     magic_quotes_sybase = off ;
+    #     session.auto_start = off ;
+    #     session.use_trans_sid = 0 ;
+    #     session.cookie_httponly = 1;
+    #   99-timezone.ini: |-
+    #     [Date]
+    #     date.timezone = Etc/UTC ;
+    #   99-apcu.ini: |-
+    #     apc.enable_cli = 1 ;
+    #   # Set save_path to this release's Valkey service; do not include credentials.
+    #   zz-session.ini: |-
+    #     session.save_handler = redis
+    #     session.save_path = "tcp://my-glpi-valkey-client:6379"
+    #     session.gc_maxlifetime = 2592000
+    #     session.cookie_lifetime = 2592000
+    #     session.cookie_name = GLPISESSID
+    #     session.cookie_secure = 1
+    #     session.cookie_httponly = 1
+    #     session.cookie_samesite = Lax
+    #   zz-pm.conf: |-
+    #     ; Adapted from docker/php/conf.d/99-pm.ini; FPM settings belong in php-fpm.d.
+    #     [www]
+    #     pm.max_children = 50 ;
 
     # Set container resources according to one common preset (allowed values: none, nano,
     # micro, small, medium, large, xlarge, 2xlarge). Only applied when `resources` below is

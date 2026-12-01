@@ -48,37 +48,80 @@ The following table lists the configurable parameters of the GLPI chart and thei
 | `glpi.phpfpm.resources.requests.memory` | PHP-FPM container memory request | `256Mi` |
 | `glpi.phpfpm.livenessProbe.enabled` | Enable PHP-FPM liveness probe | `true` |
 | `glpi.phpfpm.readinessProbe.enabled` | Enable PHP-FPM readiness probe | `true` |
-| `glpi.phpfpm.session.enabled` | Mount PHP session settings into PHP-FPM | `false` |
-| `glpi.phpfpm.session.saveHandler` | PHP session handler (`files` or `redis`) | `files` |
-| `glpi.phpfpm.session.savePath` | Session path; empty Redis path uses in-chart Valkey | `""` |
-| `glpi.phpfpm.session.gcMaxLifetime` | Session garbage-collection lifetime in seconds | `1440` |
-| `glpi.phpfpm.session.cookieLifetime` | Session cookie lifetime in seconds (`0` means browser session) | `0` |
-| `glpi.phpfpm.session.cookieName` | Session cookie name | `PHPSESSID` |
-| `glpi.phpfpm.session.cookieSecure` | Require HTTPS for the session cookie | `false` |
-| `glpi.phpfpm.session.cookieHttpOnly` | Prevent JavaScript access to the session cookie | `true` |
-| `glpi.phpfpm.session.cookieSameSite` | Cookie SameSite policy (`Lax`, `Strict`, or `None`) | `Lax` |
+| `glpi.phpfpm.session.enabled` | Deprecated: legacy session config; use `glpi.phpfpm.configFiles` | `false` |
+| `glpi.phpfpm.session.saveHandler` | Deprecated: session handler (`files` or `redis`) | `files` |
+| `glpi.phpfpm.session.savePath` | Deprecated: Redis session path | `""` |
+| `glpi.phpfpm.session.gcMaxLifetime` | Deprecated: session garbage-collection lifetime in seconds | `1440` |
+| `glpi.phpfpm.session.cookieLifetime` | Deprecated: cookie lifetime in seconds (`0` means browser session) | `0` |
+| `glpi.phpfpm.session.cookieName` | Deprecated: session cookie name | `PHPSESSID` |
+| `glpi.phpfpm.session.cookieSecure` | Deprecated: require HTTPS for the session cookie | `false` |
+| `glpi.phpfpm.session.cookieHttpOnly` | Deprecated: prevent JavaScript access to the session cookie | `true` |
+| `glpi.phpfpm.session.cookieSameSite` | Deprecated: cookie SameSite policy (`Lax`, `Strict`, or `None`) | `Lax` |
+| `glpi.phpfpm.configFiles` | Map of custom PHP `.ini`/PHP-FPM `.conf` filenames to file contents | `{}` |
 
-For Redis/Valkey sessions, set `saveHandler: redis`. If `savePath` is empty and
-`valkey.enabled` is true, the chart derives the in-cluster Valkey endpoint and port.
-When using external Redis/Valkey, set `savePath` explicitly. The session INI file is
-stored in a ConfigMap, so do not include credentials in `savePath`.
+The structured `glpi.phpfpm.session` settings are deprecated. They remain
+available for existing releases but are planned for removal in a future chart
+release. Use `glpi.phpfpm.configFiles` for new session configuration.
 
-Example:
+Set each key to a filename and its complete configuration contents. Files ending in
+`.ini` are mounted into PHP's `conf.d`; files ending in `.conf` are mounted
+into PHP-FPM's `php-fpm.d`. Empty `configFiles: {}` creates no ConfigMap or mounts.
+PHP-FPM validates pool directives at startup. Size `pm.max_children` according
+to available container memory and workload.
+
+Example based on the configuration files in `docker/php/conf.d/`:
 
 ```yaml
 glpi:
   phpfpm:
-    session:
-      enabled: true
-      saveHandler: redis
-      # Optional for the in-chart Valkey service; otherwise use an explicit endpoint.
-      savePath: ""
-      gcMaxLifetime: 2592000
-      cookieLifetime: 2592000
-      cookieName: GLPISESSID
-      cookieSecure: true
-      cookieHttpOnly: true
-      cookieSameSite: Lax
+    configFiles:
+      99-glpi.ini: |-
+        memory_limit = 256M
+        file_uploads = on
+        max_execution_time = 600
+        register_globals = off
+        magic_quotes_sybase = off
+        session.auto_start = off
+        session.use_trans_sid = 0
+        session.cookie_httponly = 1
+      99-timezone.ini: |-
+        [Date]
+        date.timezone = Etc/UTC
+      99-apcu.ini: |-
+        apc.enable_cli = 1
+      zz-pm.conf: |-
+        [www]
+        pm.max_children = 50
+```
+
+This includes the contents of the PHP INI files and adapts `99-pm.ini` to
+`zz-pm.conf` with a `[www]` pool section. PHP-FPM pool directives belong in
+`php-fpm.d`; the existing `99-pm.ini` in PHP's `conf.d` does not configure the
+FPM pool. Size `pm.max_children` for the container's memory and workload—the
+value `50` mirrors the existing file and may be too high for your deployment.
+The legacy `register_globals` and `magic_quotes_sybase` settings are included
+for parity with the source file, but modern PHP versions no longer support them.
+
+When replacing the deprecated Redis/Valkey session settings, put the PHP session
+directives in a `.ini` file. Unlike the legacy `session.savePath`, `configFiles`
+does not derive the in-chart Valkey address; set the endpoint and port for your
+release explicitly. Do not put credentials in the ConfigMap.
+
+Example for a Redis/Valkey session configuration:
+
+```yaml
+glpi:
+  phpfpm:
+    configFiles:
+      zz-session.ini: |-
+        session.save_handler = redis
+        session.save_path = "tcp://my-glpi-valkey-client:6379"
+        session.gc_maxlifetime = 2592000
+        session.cookie_lifetime = 2592000
+        session.cookie_name = GLPISESSID
+        session.cookie_secure = 1
+        session.cookie_httponly = 1
+        session.cookie_samesite = Lax
 ```
 
 ### Nginx Configuration

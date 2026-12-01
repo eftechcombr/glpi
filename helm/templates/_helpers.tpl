@@ -81,6 +81,25 @@ Return the name of the optional PHP-FPM session configuration ConfigMap.
 {{- end }}
 
 {{/*
+Return the name of the optional custom PHP INI configuration ConfigMap.
+*/}}
+{{- define "glpi.phpfpm.configFiles.configMapName" -}}
+{{- printf "%s-php-config-files" (include "glpi.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+
+{{/*
+Route a custom configuration filename to PHP's INI scan directory or PHP-FPM's
+pool configuration directory according to its extension.
+*/}}
+{{- define "glpi.phpfpm.configFiles.mountPath" -}}
+{{- if hasSuffix ".ini" .filename -}}
+/usr/local/etc/php/conf.d/{{ .filename }}
+{{- else -}}
+/usr/local/etc/php-fpm.d/{{ .filename }}
+{{- end -}}
+{{- end }}
+
+{{/*
 Return the proper GLPI Nginx image name
 */}}
 {{- define "glpi.nginx.image" -}}
@@ -363,5 +382,3 @@ Render volumes for database SSL certificates.
 {{- end }}
 {{- end }}
 {{- end }}
-
-

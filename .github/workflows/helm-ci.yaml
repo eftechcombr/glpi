@@ -37,6 +37,10 @@ jobs:
             echo "PHP session configuration must be absent by default"
             exit 1
           fi
+          if grep -q 'php-config-files' /tmp/glpi-default.yaml; then
+            echo "Custom PHP-FPM INI configuration must be absent by default"
+            exit 1
+          fi
 
       - name: Render Redis session configuration
         run: |
@@ -71,3 +75,48 @@ jobs:
             exit 1
           fi
           grep -Fq 'glpi.phpfpm.session.savePath is required' /tmp/glpi-session-invalid.yaml
+
+      - name: Render custom PHP configuration files
+        run: |
+          cat > /tmp/glpi-php-config-files-values.yaml <<'EOF'
+          glpi:
+            phpfpm:
+              configFiles:
+                zz-custom.ini: |-
+                  memory_limit = 512M
+                  date.timezone = Etc/UTC
+                  apc.enable_cli = 1
+                zz-pm.conf: |-
+                  [www]
+                  pm = dynamic
+                  pm.max_children = 30
+                  pm.start_servers = 10
+                  pm.min_spare_servers = 5
+                  pm.max_spare_servers = 15
+                  pm.max_requests = 500
+          EOF
+          helm template my-glpi helm/ -f /tmp/glpi-php-config-files-values.yaml > /tmp/glpi-php-config-files.yaml
+          grep -Fq 'memory_limit = 512M' /tmp/glpi-php-config-files.yaml
+          grep -Fq '[www]' /tmp/glpi-php-config-files.yaml
+          grep -Fq 'pm.max_children = 30' /tmp/glpi-php-config-files.yaml
+          grep -Fq 'pm.start_servers = 10' /tmp/glpi-php-config-files.yaml
+          grep -Fq 'pm.max_requests = 500' /tmp/glpi-php-config-files.yaml
+          grep -Fq 'apc.enable_cli = 1' /tmp/glpi-php-config-files.yaml
+          grep -Fq 'mountPath: /usr/local/etc/php/conf.d/zz-custom.ini' /tmp/glpi-php-config-files.yaml
+          grep -Fq 'mountPath: /usr/local/etc/php-fpm.d/zz-pm.conf' /tmp/glpi-php-config-files.yaml
+          grep -Fq 'checksum/php-config-files:' /tmp/glpi-php-config-files.yaml
+
+      - name: Validate custom PHP configuration filenames
+        run: |
+          cat > /tmp/glpi-php-config-files-invalid.yaml <<'EOF'
+          glpi:
+            phpfpm:
+              configFiles:
+                "../outside.ini": |-
+                  memory_limit = 512M
+          EOF
+          if helm template my-glpi helm/ -f /tmp/glpi-php-config-files-invalid.yaml > /tmp/glpi-php-config-files-invalid-output.yaml 2>&1; then
+            echo "Custom PHP config filenames must be simple .ini or .conf basenames"
+            exit 1
+          fi
+          grep -Fq 'glpi.phpfpm.configFiles contains invalid filename' /tmp/glpi-php-config-files-invalid-output.yaml

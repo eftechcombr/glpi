@@ -17,13 +17,16 @@ spec:
       app.kubernetes.io/component: php-fpm
   template:
     metadata:
-      {{- if or .Values.podAnnotations .Values.glpi.phpfpm.session.enabled }}
+      {{- if or .Values.podAnnotations .Values.glpi.phpfpm.session.enabled .Values.glpi.phpfpm.configFiles }}
       annotations:
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
         {{- if .Values.glpi.phpfpm.session.enabled }}
         checksum/php-session-config: {{ include (print $.Template.BasePath "/glpi-php-session-configmap.yaml") $ | sha256sum }}
+        {{- end }}
+        {{- if .Values.glpi.phpfpm.configFiles }}
+        checksum/php-config-files: {{ include (print $.Template.BasePath "/glpi-php-config-files-configmap.yaml") $ | sha256sum }}
         {{- end }}
       {{- end }}
       labels:
@@ -103,6 +106,12 @@ spec:
               subPath: zz-session.ini
               readOnly: true
             {{- end }}
+            {{- range $filename, $content := .Values.glpi.phpfpm.configFiles }}
+            - name: php-config-files
+              mountPath: {{ include "glpi.phpfpm.configFiles.mountPath" (dict "filename" $filename) }}
+              subPath: {{ $filename }}
+              readOnly: true
+            {{- end }}
             {{- with .Values.glpi.phpfpm.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -151,6 +160,11 @@ spec:
         - name: php-session-config
           configMap:
             name: {{ include "glpi.phpfpm.session.configMapName" . }}
+        {{- end }}
+        {{- if .Values.glpi.phpfpm.configFiles }}
+        - name: php-config-files
+          configMap:
+            name: {{ include "glpi.phpfpm.configFiles.configMapName" . }}
         {{- end }}
         {{- with .Values.glpi.phpfpm.extraVolumes }}
         {{- toYaml . | nindent 8 }}
