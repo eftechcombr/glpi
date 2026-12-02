@@ -2,8 +2,8 @@ apiVersion: v2
 name: glpi
 description: GLPI Helm Chart - IT Asset Management and Service Desk
 type: application
-version: 2.14.0
-appVersion: "12.0.2"
+version: 2.14.1
+appVersion: "12.0.3"
 
 dependencies:
   - name: valkey
@@ -42,5 +42,7 @@ annotations:
     - name: support
       url: https://github.com/eftechcombr/glpi/issues
   artifacthub.io/changes: |
+    - kind: changed
+      description: "Upgrade GLPI to 12.0.3"
     - kind: added
       description: "Add custom PHP and PHP-FPM configuration files"
